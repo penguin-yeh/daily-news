@@ -9,8 +9,11 @@
 - 全部行內 CSS，翻頁用一般連結、日期選單用行內 onchange（不需要 <script> 或外部檔）。
 - 每次產生新頁面後（以及同步進 main 後）都要跑一次，讓舊頁面的「後一天」連到新頁面。
 - 同時會在 </body> 前加上 <!--m--><script src="mobile.js" defer></script><!--/m-->（手機閱讀模式，
-  ≤768px 才生效：領域導言、評語、頁首說明先收成三行，點「看全文」展開；文章卡片與小額外閱讀完整顯示；桌面與無 JS 時完全不變）。
+  ≤768px 才生效：領域導言、評語先收成三行，點「看全文」展開；文章卡片與小額外閱讀完整顯示；桌面與無 JS 時完全不變）。
   所以只要照常跑這支腳本，之後每一天的新頁面都會自動有手機版。
+- 也會把「已排除內容」「來源抓取失敗」等診斷說明框標上 class="dn-notice」，並在 <head> 注入
+  <!--n--><style>.dn-notice{display:none!important}</style><!--/n-->，桌面與手機都不顯示。
+  不改框內文字；「今日 30 秒重點」、領域導言、評語、卡片、頁尾統計都不會被藏起來。
 """
 import re
 import sys
@@ -27,6 +30,9 @@ MAXW = "820px"
 START, END = "<!--nav-->", "<!--/nav-->"
 MOBILE = '<!--m--><script src="mobile.js" defer></script><!--/m-->'
 MOBILE_RE = re.compile(r"<!--m-->.*?<!--/m-->", re.S)
+NOTICE = '<!--n--><style>.dn-notice{display:none!important}</style><!--/n-->'
+NOTICE_RE = re.compile(r"<!--n-->.*?<!--/n-->", re.S)
+NOTICE_STYLE = ("border:1px solid #ddd8cc", "border-radius:6px", "padding:12px 16px")
 
 
 def label(d: str) -> str:
@@ -60,6 +66,59 @@ def nav_html(dates, current):
     )
 
 
+def is_notice_text(text: str) -> bool:
+    t = re.sub(r"\s+", "", text)
+    if "今日30秒重點" in t:
+        return False
+    if "已排除內容" in t:
+        return True
+    if "來源抓取失敗" in t:
+        return True
+    if "抓取失敗" in t and ("本次共有" in t or "⚠️" in t or "⚠" in t):
+        return True
+    return False
+
+
+def mark_notices(html: str) -> str:
+    """在「已排除內容」「抓取失敗」小框的開頭 div 加上 class="dn-notice"（冪等，不改框內文字）。"""
+    parts = []
+    pos = 0
+    for m in re.finditer(r"<div(\s[^>]*)>", html, re.I):
+        attrs = m.group(1) or ""
+        sm = re.search(r'style="([^"]*)"', attrs, re.I)
+        if not sm or not all(n in sm.group(1) for n in NOTICE_STYLE):
+            continue
+        close = html.find("</div>", m.end())
+        if close < 0:
+            continue
+        inner = html[m.end():close]
+        if "<div" in inner.lower():
+            continue
+        text = re.sub(r"<[^>]+>", "", inner)
+        if not is_notice_text(text):
+            continue
+        if re.search(r"""\bclass\s*=\s*["'][^"']*\bdn-notice\b""", attrs, re.I):
+            continue
+        if re.search(r"\bclass\s*=", attrs, re.I):
+            new_open = "<div" + re.sub(r'class="([^"]*)"', r'class="\1 dn-notice"', attrs, count=1, flags=re.I) + ">"
+        else:
+            new_open = '<div class="dn-notice"' + attrs + ">"
+        parts.append(html[pos:m.start()])
+        parts.append(new_open)
+        pos = m.end()
+    parts.append(html[pos:])
+    return "".join(parts)
+
+
+def inject_notice_css(html: str) -> str:
+    if NOTICE_RE.search(html):
+        return NOTICE_RE.sub(lambda m: NOTICE, html, count=1)
+    m = re.search(r"</head>", html, re.I)
+    if m:
+        return html[: m.start()] + NOTICE + html[m.start():]
+    return html
+
+
 def apply(path: Path, dates, current) -> bool:
     s = original = path.read_text(encoding="utf-8")
     if 'id="sel"' in s:          # 舊式合集頁，自帶導覽
@@ -82,6 +141,8 @@ def apply(path: Path, dates, current) -> bool:
         i = new.lower().rfind("</body>")
         if i >= 0:
             new = new[:i] + MOBILE + new[i:]
+    # 隱藏「已排除內容」「抓取失敗」診斷框（<head> 的 CSS，無 JS 也不會閃一下）
+    new = inject_notice_css(mark_notices(new))
     if new == original:
         return False
     path.write_text(new, encoding="utf-8")
