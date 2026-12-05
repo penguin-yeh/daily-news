@@ -8,6 +8,9 @@
 - 頁面若已自帶舊式導覽（id="sel"，舊的多日合集頁），不動它。
 - 全部行內 CSS，翻頁用一般連結、日期選單用行內 onchange（不需要 <script> 或外部檔）。
 - 每次產生新頁面後（以及同步進 main 後）都要跑一次，讓舊頁面的「後一天」連到新頁面。
+- 同時會在 </body> 前加上 <!--m--><script src="mobile.js" defer></script><!--/m-->（手機閱讀模式，
+  ≤768px 才生效：精簡／完整切換、卡片點開展開、領域區塊可收合；桌面與無 JS 時完全不變）。
+  所以只要照常跑這支腳本，之後每一天的新頁面都會自動有手機版。
 """
 import re
 import sys
@@ -22,6 +25,8 @@ BG, CARD, INK, MUTE, LINE = "#f2f0ea", "#fffdf9", "#1c1b19", "#6b6459", "#ddd8cc
 MONO = "ui-monospace,SFMono-Regular,Consolas,monospace"
 MAXW = "820px"
 START, END = "<!--nav-->", "<!--/nav-->"
+MOBILE = '<!--m--><script src="mobile.js" defer></script><!--/m-->'
+MOBILE_RE = re.compile(r"<!--m-->.*?<!--/m-->", re.S)
 
 
 def label(d: str) -> str:
@@ -70,6 +75,13 @@ def apply(path: Path, dates, current) -> bool:
         if not m:
             return False
         new = s[: m.end()] + block + s[m.end():]
+    # 手機閱讀模式 script（冪等：有標記就原地更新，沒有就加在 </body> 前）
+    if MOBILE_RE.search(new):
+        new = MOBILE_RE.sub(lambda m: MOBILE, new, count=1)
+    else:
+        i = new.lower().rfind("</body>")
+        if i >= 0:
+            new = new[:i] + MOBILE + new[i:]
     if new == original:
         return False
     path.write_text(new, encoding="utf-8")
