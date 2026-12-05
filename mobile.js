@@ -1,8 +1,9 @@
 /* mobile.js — daily-news 手機閱讀模式（漸進增強）
  * 由 scripts/add_nav.py 自動加進每個日期頁面與 index.html（<!--m-->…<!--/m-->）。
  * 頁面本身一個字都不改：只在 ≤768px 時把長段散文先收成三行，點「看全文」再展開。
- * 收合範圍：領域導言、評語、頁首說明（例如抓取失敗）。文章卡片（摘要、新舊比較、圖片）
+ * 收合範圍：領域導言、評語。文章卡片（摘要、新舊比較、圖片）
  * 與小額外閱讀完整顯示，不做展開，也沒有區塊標題收合。
+ * 「已排除內容」「抓取失敗」診斷框由 add_nav.py 加上 .dn-notice，用 <head> 的 CSS 隱藏，這裡不再處理。
  * 桌面（>768px）新增按鈕為 display:none、收合規則都在 media query 內 → 與原本完全相同。
  * 沒有 JS → 什麼都不會被收合，全部內容照常顯示。
  */
@@ -20,7 +21,6 @@
     '.dn-pad{padding-left:14px!important;padding-right:14px!important}',
     '.dn-mg{margin-left:14px!important;margin-right:14px!important}',
     '.dn-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:40px;margin:8px 0 0;padding:0 10px;border:1px solid #ddd8cc;border-radius:6px;background:#f7f5ef;color:#374151;font:13px/1 ui-monospace,SFMono-Regular,Consolas,monospace;cursor:pointer}',
-    '.dn-btn.dn-boxbtn{width:calc(100% - 28px);margin:8px 14px 0}',
     '.dn-clamp:not(.dn-open){display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}',
     'a{overflow-wrap:anywhere}',
     '}'
@@ -60,17 +60,7 @@
     if (px(c, 'marginLeft') === 30) c.classList.add('dn-mg');
   });
 
-  // 頁首的「已排除內容」「抓取失敗」說明框
-  kids(wrap).forEach(function (c) {
-    var s = c.getAttribute('style') || '';
-    if (c.tagName !== 'DIV' || !/border:1px solid #ddd8cc/.test(s) || !/border-radius:6px/.test(s) || c.querySelector('a,table,div')) return;
-    if (c.textContent.length < 60) return;
-    var b = el('button', 'dn-btn dn-boxbtn'); b.type = 'button';
-    c.parentNode.insertBefore(b, c.nextSibling);
-    attach(c, b, '看全文 ▾', '收起 ▴');
-  });
-
-  // 領域導言、評語（小額外閱讀與文章卡片不動）
+  // 領域導言、評語（小額外閱讀與文章卡片不動；診斷說明框由 CSS 隱藏，這裡不管）
   kids(wrap).forEach(function (sec) {
     var g = sec.querySelector(':scope > div[style*="display:grid"]');
     if (!g) return;
