@@ -9,11 +9,13 @@
 - 全部行內 CSS，翻頁用一般連結、日期選單用行內 onchange（不需要 <script> 或外部檔）。
 - 每次產生新頁面後（以及同步進 main 後）都要跑一次，讓舊頁面的「後一天」連到新頁面。
 - 同時會在 </body> 前加上 <!--m--><script src="mobile.js" defer></script><!--/m-->（手機閱讀模式，
-  ≤768px 才生效：領域導言、評語先收成三行，點「看全文」展開；文章卡片與小額外閱讀完整顯示；桌面與無 JS 時完全不變）。
-  所以只要照常跑這支腳本，之後每一天的新頁面都會自動有手機版。
+  ≤768px 才生效：若該領域有 .dn-mobile-summary，長導言整段藏在「看全文／收起」後面；沒有摘要則
+  仍是三行截斷加「看全文」。評語同樣先收成三行；文章卡片與小額外閱讀完整顯示；桌面與無 JS 時，
+  長導言都還在，摘要只在手機看得到）。所以只要照常跑這支腳本，之後每一天的新頁面都會自動套用。
 - 也會把「已排除內容」「來源抓取失敗」等診斷說明框標上 class="dn-notice」，並在 <head> 注入
-  <!--n--><style>.dn-notice{display:none!important}</style><!--/n-->，桌面與手機都不顯示。
-  不改框內文字；「今日 30 秒重點」、領域導言、評語、卡片、頁尾統計都不會被藏起來。
+  <!--n--><style>…</style><!--/n-->：診斷框在任何寬度都不顯示；.dn-mobile-summary 只在 ≤768px
+  顯示（>768px 為 display:none，避免桌面閃一下）。不改框內文字；「今日 30 秒重點」、領域導言、
+  評語、卡片、頁尾統計都不會被藏起來。
 """
 import re
 import sys
@@ -30,7 +32,19 @@ MAXW = "820px"
 START, END = "<!--nav-->", "<!--/nav-->"
 MOBILE = '<!--m--><script src="mobile.js" defer></script><!--/m-->'
 MOBILE_RE = re.compile(r"<!--m-->.*?<!--/m-->", re.S)
-NOTICE = '<!--n--><style>.dn-notice{display:none!important}</style><!--/n-->'
+NOTICE = (
+    '<!--n--><style>'
+    '.dn-notice{display:none!important}'
+    '.dn-mobile-summary{display:none}'
+    '@media (max-width:768px){'
+    ".dn-mobile-summary{display:block;margin:0 0 10px;"
+    "font-family:-apple-system,BlinkMacSystemFont,'PingFang TC','Microsoft JhengHei',"
+    "'Noto Sans TC',Helvetica,Arial,sans-serif;font-size:14.5px;line-height:1.7;color:#1c1b19}"
+    '.dn-mobile-summary ul{margin:0;padding:0 0 0 1.25em}'
+    '.dn-mobile-summary li{margin:.25em 0}'
+    '}'
+    '</style><!--/n-->'
+)
 NOTICE_RE = re.compile(r"<!--n-->.*?<!--/n-->", re.S)
 NOTICE_STYLE = ("border:1px solid #ddd8cc", "border-radius:6px", "padding:12px 16px")
 

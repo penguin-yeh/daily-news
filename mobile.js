@@ -1,11 +1,11 @@
 /* mobile.js — daily-news 手機閱讀模式（漸進增強）
  * 由 scripts/add_nav.py 自動加進每個日期頁面與 index.html（<!--m-->…<!--/m-->）。
- * 頁面本身一個字都不改：只在 ≤768px 時把長段散文先收成三行，點「看全文」再展開。
- * 收合範圍：領域導言、評語。文章卡片（摘要、新舊比較、圖片）
- * 與小額外閱讀完整顯示，不做展開，也沒有區塊標題收合。
- * 「已排除內容」「抓取失敗」診斷框由 add_nav.py 加上 .dn-notice，用 <head> 的 CSS 隱藏，這裡不再處理。
- * 桌面（>768px）新增按鈕為 display:none、收合規則都在 media query 內 → 與原本完全相同。
- * 沒有 JS → 什麼都不會被收合，全部內容照常顯示。
+ * 頁面本身一個字都不改：只在 ≤768px 時收合長段散文。
+ * 領域若有緊鄰導言前方的 .dn-mobile-summary：手機上只顯示短摘要，長導言整段藏在「看全文／收起」後面。
+ * 沒有摘要（舊頁面，或漏加）：維持三行截斷加「看全文」。評語同樣先收成三行。
+ * 文章卡片與小額外閱讀完整顯示，不做展開。「已排除內容」「抓取失敗」由 head CSS 隱藏，這裡不管。
+ * 桌面（>768px）摘要為 display:none（head CSS）、按鈕為 display:none、長導言完整顯示 → 與原本完全相同。
+ * 沒有 JS → 長導言與評語都不會被收合；手機上仍看得到短摘要（head CSS），長導言也在。
  */
 (function () {
   'use strict';
@@ -22,6 +22,7 @@
     '.dn-mg{margin-left:14px!important;margin-right:14px!important}',
     '.dn-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:40px;margin:8px 0 0;padding:0 10px;border:1px solid #ddd8cc;border-radius:6px;background:#f7f5ef;color:#374151;font:13px/1 ui-monospace,SFMono-Regular,Consolas,monospace;cursor:pointer}',
     '.dn-clamp:not(.dn-open){display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}',
+    '.dn-intro-hide:not(.dn-open){display:none!important}',
     'a{overflow-wrap:anywhere}',
     '}'
   ].join('\n');
@@ -72,7 +73,16 @@
       if (isIntro) {
         var b = el('button', 'dn-btn'); b.type = 'button';
         c.parentNode.insertBefore(b, c.nextSibling);
-        attach(c, b, '看全文 ▾', '收起 ▴');
+        var prev = c.previousElementSibling;
+        var hasSummary = prev && prev.classList && prev.classList.contains('dn-mobile-summary');
+        if (hasSummary) {
+          var t = { el: c, btn: b, o: '看全文 ▾', c: '收起 ▴' };
+          c.classList.add('dn-intro-hide');
+          paint(t);
+          b.addEventListener('click', function () { flip(t); });
+        } else {
+          attach(c, b, '看全文 ▾', '收起 ▴');
+        }
       } else if (isReview) {
         var sp = c.querySelector(':scope > span');
         if (!sp) return;

@@ -4,7 +4,7 @@
 
 ## 0. 硬性規則
 
-1. **全部使用行內 CSS**（每個元素自己帶 `style="..."`）。**不准有 `<style>` 區塊、不准引用外部 CSS／字型／icon 套件。** 唯一例外是 `scripts/add_nav.py` 自動加在 `</head>` 前的 `<!--n--><style>.dn-notice{display:none!important}</style><!--/n-->`（用來隱藏診斷框，見第 3.3 節）；產生頁面時不要自己加 `<style>`，也不要刪掉這段。
+1. **全部使用行內 CSS**（每個元素自己帶 `style="..."`）。**不准有 `<style>` 區塊、不准引用外部 CSS／字型／icon 套件。** 唯一例外是 `scripts/add_nav.py` 自動加在 `</head>` 前的 `<!--n--><style>…</style><!--/n-->`（隱藏診斷框，並讓 `.dn-mobile-summary` 只在 ≤768px 顯示；見第 3.3、3.4 節）；產生頁面時不要自己加 `<style>`，也不要刪掉這段。
 2. 品牌名是 **Penguin**（不是 Pengion）。標題格式：`Penguin 每日報報`；`<title>` 為 `Penguin 每日報報 · YYYY-MM-DD`。
 3. 禁止的做法：漸層、陰影、圓角大於 10px、emoji 當裝飾（除了下面指定的 🗞️ 與 ⚠️）、`hover` 動畫、`position:sticky`。需要互動（日期切換）才可以用少量 `<script>`，且按鈕與下拉選單也要用行內樣式，配色比照本文件。
 4. 頁面容器寬度上限 **820px**（見第 3 節；2026-11 從 680px 放寬，因為不再寄 email、不用遷就 Gmail 安全寬度，桌面瀏覽太窄會很浪費螢幕），手機也要能讀，不可出現橫向捲軸。
@@ -106,11 +106,22 @@
     <td style="background-color:#b3402f;border-radius:3px;padding:4px 10px"><span style="font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;color:#fff;letter-spacing:0.5px">領域名稱</span></td>
     <td style="padding:0 0 0 10px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:#6b6459">416 篇 → Top 10</td>
   </tr></table>
+  <div class="dn-mobile-summary"><ul>
+    <li>短點一（約 40 字以內）</li>
+    <li>短點二</li>
+    <li>短點三（2–3 則，第三則可省略）</li>
+  </ul></div>
   <div style="font-family:Georgia,'Noto Serif TC',serif;font-size:14.5px;line-height:1.9;color:#1c1b19;margin:0 0 6px">領域導言（整體摘要，一段）</div>
 
   <!-- 3.5 Top N 方格、3.6 評語、3.7 小額外閱讀 依序放這裡 -->
 </div>
 ```
+
+**手機短摘要（`.dn-mobile-summary`，必寫，從下一期起每個領域都要有）：**
+
+- 放在領域標籤表格之後、長導言**正前方**，不要插入別的元素。桌面（>768px）由 `add_nav.py` 注入的 CSS 設成 `display:none`；手機（≤768px）顯示為短列表。有這段時，`mobile.js` 會把長導言整段藏在「看全文／收起」後面。
+- 2–3 則 `<li>`，每則大約 40 個字以內。英文專有名詞、協議名、產品名維持原文，不要硬翻。
+- **絕不可刪掉或改寫掉後面的長導言。** 短摘要是手機目錄，長導言是完整敘述，兩者都要在 HTML 裡。沒有這段時（舊頁面，或漏加），手機導言維持三行截斷加「看全文」。
 
 ### 3.5 Top N 文章：方格卡片（有圖就附圖）
 
@@ -220,6 +231,7 @@
 - [ ] 頁面中完全沒有 `<style>` 標籤、沒有 `class=` 依賴樣式。
 - [ ] 所有顏色都來自第 1 節的色票；領域郵戳色依序輪替，只用在標籤、Top N 編號、區塊上緣粗線。
 - [ ] 軟體工程／程式領域在第一個，並且有評語。
+- [ ] 每個領域在長導言正前方有 `.dn-mobile-summary`（2–3 則、約 40 字、英文術語維持原文），且長導言仍在、沒有被刪掉。
 - [ ] 每張卡片有可點的標題連結與 `[YYYY-MM-DD]` 日期；連結、標題、日期三者對應同一篇原文。
 - [ ] 有圖的卡片圖片網址是真的、可載入；沒圖的卡片沒有放任何佔位圖。
 - [ ] 每個成功抓取的來源都有至少 3 篇（Top N 加小額外閱讀）；失敗來源仍可寫在「抓取失敗」框裡（該框不會顯示在頁面上，見 3.3）。
